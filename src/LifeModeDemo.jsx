@@ -267,6 +267,7 @@ export default function LifeModeDemo() {
 
   const [tab, setTab] = useState('mapa');
   const [selectedMission, setSelectedMission] = useState(null);
+  const [selectedPlace, setSelectedPlace] = useState(null);
   const [pinMode, setPinMode] = useState(false);
   const [pickingProposal, setPickingProposal] = useState(null);
   const [pendingCoords, setPendingCoords] = useState(DONOSTIA_CENTER);
@@ -378,6 +379,7 @@ export default function LifeModeDemo() {
             showToast('Coordenadas fijadas para tu nuevo lugar');
           } else {
             setSelectedMission(null);
+            setSelectedPlace(null);
           }
         });
 
@@ -405,6 +407,7 @@ export default function LifeModeDemo() {
       });
       gpsMarkerRef.current = L.marker(gpsCoords, { icon: gpsIcon, interactive: false }).addTo(map);
 
+      // Lugares guardados: clic para abrir tarjeta de detalle y opción de eliminar
       state.places.forEach((place) => {
         const meta = ICON_META[place.icon] || ICON_META.fork;
         const svgInner = ICON_PATHS_SVG[place.icon] || ICON_PATHS_SVG.fork;
@@ -416,6 +419,7 @@ export default function LifeModeDemo() {
               background:${meta.bg};border:2.5px solid ${meta.border};
               display:flex;align-items:center;justify-content:center;
               box-shadow:0 6px 14px rgba(9,9,11,0.32);
+              cursor:pointer;
             ">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${meta.fg}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
                 ${svgInner}
@@ -426,7 +430,11 @@ export default function LifeModeDemo() {
           iconAnchor: [18, 18],
         });
         const m = L.marker(place.coords, { icon }).addTo(layer);
-        m.bindTooltip(`${place.name} · ${place.category}`, { direction: 'top' });
+        m.on('click', (e) => {
+          L.DomEvent.stopPropagation(e);
+          setSelectedMission(null);
+          setSelectedPlace(place);
+        });
       });
 
       state.missions
@@ -436,7 +444,7 @@ export default function LifeModeDemo() {
           const pin = L.divIcon({
             className: 'mission-pin',
             html: `
-              <div style="position:relative;width:44px;height:52px;display:flex;align-items:flex-start;justify-content:center;">
+              <div style="position:relative;width:44px;height:52px;display:flex;align-items:flex-start;justify-content:center;cursor:pointer;">
                 <span style="position:absolute;top:2px;width:36px;height:36px;border-radius:9999px;background:rgba(255,46,147,0.25);"></span>
                 <div style="
                   position:relative;width:36px;height:36px;
@@ -454,7 +462,11 @@ export default function LifeModeDemo() {
             iconAnchor: [22, 46],
           });
           const m = L.marker(mission.coords, { icon: pin }).addTo(layer);
-          m.on('click', () => setSelectedMission(mission));
+          m.on('click', (e) => {
+            L.DomEvent.stopPropagation(e);
+            setSelectedPlace(null);
+            setSelectedMission(mission);
+          });
         });
 
       if (tab === 'mapa') {
@@ -497,6 +509,15 @@ export default function LifeModeDemo() {
       }),
     [state.activity, currentUser]
   );
+
+  const deletePlace = (placeId) => {
+    setState((prev) => ({
+      ...prev,
+      places: prev.places.filter((p) => p.id !== placeId),
+    }));
+    setSelectedPlace(null);
+    showToast('Lugar eliminado del mapa');
+  };
 
   const completeMission = (missionId) => {
     setState((prev) => {
@@ -677,652 +698,4 @@ export default function LifeModeDemo() {
         </header>
 
         {completedBanner && (
-          <div className="absolute top-16 left-1/2 -translate-x-1/2 z-[1100] px-4 py-2 rounded-full bg-[#14151C]/95 border border-[#FF2E93] shadow-lg flex items-center gap-2 text-xs font-extrabold tracking-wide">
-            <CheckCircle2 className="w-4 h-4 text-[#00F5D4]" />
-            <span>MISSION COMPLETED +{completedBanner.xp} XP</span>
-          </div>
-        )}
-
-        {toast && (
-          <div className="absolute top-16 left-1/2 -translate-x-1/2 z-[1100] px-3.5 py-1.5 rounded-full bg-zinc-900/95 border border-white/15 text-xs text-zinc-100 shadow-lg">
-            {toast}
-          </div>
-        )}
-
-        <main className="relative flex-1 overflow-y-auto">
-          {/* El mapa permanece montado en el DOM y solo se oculta con hidden para evitar pantalla negra */}
-          <div className={`relative w-full h-full ${tab === 'mapa' ? 'block' : 'hidden'}`}>
-            <div ref={mapContainerRef} className="w-full h-full" />
-
-            {pickingProposal && (
-              <div className="absolute left-3 right-16 top-3 z-[1000] rounded-2xl bg-[#111218]/95 border border-[#00F5D4] px-3.5 py-2.5 shadow-xl flex items-center justify-between gap-2">
-                <div>
-                  <div className="text-[10px] font-black uppercase text-[#00F5D4]">
-                    Ubicar plan en el mapa
-                  </div>
-                  <div className="text-xs text-white truncate">
-                    Toca el sitio para «{pickingProposal.title}»
-                  </div>
-                </div>
-                <button
-                  onClick={() => {
-                    const back = pickingProposal;
-                    setPickingProposal(null);
-                    setProposalModal(back);
-                  }}
-                  className="p-1 text-zinc-400 hover:text-white"
-                  title="Cancelar"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            )}
-
-            <div className="absolute right-3 top-3 z-[1000] flex flex-col gap-2">
-              <button
-                onClick={() => mapInstanceRef.current?.zoomIn()}
-                className="w-9 h-9 rounded-xl bg-[#111218]/90 border border-white/15 flex items-center justify-center hover:border-[#FF2E93] shadow-lg"
-                title="Acercar"
-              >
-                <Plus className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => mapInstanceRef.current?.zoomOut()}
-                className="w-9 h-9 rounded-xl bg-[#111218]/90 border border-white/15 flex items-center justify-center hover:border-[#FF2E93] shadow-lg"
-                title="Alejar"
-              >
-                <Minus className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => mapInstanceRef.current?.setView(gpsCoords, 17)}
-                className="w-9 h-9 rounded-xl bg-[#111218]/90 border border-white/15 flex items-center justify-center text-[#00F5D4] hover:border-[#00F5D4] shadow-lg"
-                title="Centrar GPS"
-              >
-                <Navigation className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => {
-                  setPinMode((v) => !v);
-                  showToast(!pinMode ? 'Toca el mapa para fijar un lugar' : 'Modo pin desactivado');
-                }}
-                className={`w-9 h-9 rounded-xl border flex items-center justify-center shadow-lg ${
-                  pinMode
-                    ? 'bg-[#FF2E93] border-[#FF2E93] text-white'
-                    : 'bg-[#111218]/90 border-white/15 text-[#FF5CA8]'
-                }`}
-                title="Colocar pin"
-              >
-                <MapPin className="w-4 h-4" />
-              </button>
-            </div>
-
-            {selectedMission && (
-              <div className="absolute left-3 right-3 bottom-3 z-[1000] rounded-2xl bg-[#14151C]/95 backdrop-blur-md border border-white/15 border-t-2 border-t-[#FF2E93] p-4 shadow-2xl">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#FF5CA8]">
-                      Misión · {selectedMission.assignee} · +{selectedMission.xp} XP
-                    </div>
-                    <h3 className="text-base font-black uppercase text-white mt-0.5">
-                      {selectedMission.title}
-                    </h3>
-                  </div>
-                  <button
-                    onClick={() => setSelectedMission(null)}
-                    className="p-1 rounded-lg text-zinc-400 hover:text-white"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-                <p className="text-xs text-zinc-300 mt-2">{selectedMission.note}</p>
-                <button
-                  onClick={() => completeMission(selectedMission.id)}
-                  className="mt-3 w-full py-2.5 rounded-xl bg-gradient-to-r from-[#FF2E93] to-[#FF5CA8] text-xs font-extrabold uppercase tracking-wider text-white shadow-lg"
-                >
-                  Completar misión
-                </button>
-              </div>
-            )}
-          </div>
-
-          {tab === 'misiones' && (
-            <div className="p-4 space-y-3">
-              <h2 className="text-sm font-black uppercase tracking-wider">
-                Misiones activas ({activeMissions.length})
-              </h2>
-              {activeMissions.length === 0 ? (
-                <div className="rounded-2xl bg-[#14151C] border border-white/10 p-6 text-center text-xs text-zinc-400">
-                  No hay misiones pendientes. Crea una o acepta un plan semanal.
-                </div>
-              ) : (
-                activeMissions.map((m) => (
-                  <div
-                    key={m.id}
-                    className="rounded-2xl bg-[#14151C] border border-white/10 p-3.5 flex items-center justify-between gap-3"
-                  >
-                    <div>
-                      <div className="text-[10px] font-bold uppercase text-[#FF5CA8]">
-                        {m.assignee} · +{m.xp} XP
-                      </div>
-                      <div className="text-sm font-bold text-white">{m.title}</div>
-                      <div className="text-xs text-zinc-400 mt-0.5">{m.note}</div>
-                    </div>
-                    <button
-                      onClick={() => completeMission(m.id)}
-                      className="shrink-0 px-3 py-2 rounded-xl bg-[#FF2E93] text-xs font-bold"
-                    >
-                      Hecho
-                    </button>
-                  </div>
-                ))
-              )}
-            </div>
-          )}
-
-          {tab === 'crear' && (
-            <form onSubmit={handleCreateSubmit} className="p-4 space-y-4">
-              <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#14151C] border border-white/10">
-                <button
-                  type="button"
-                  onClick={() => setCreateType('mision')}
-                  className={`py-2 rounded-lg text-xs font-bold ${
-                    createType === 'mision' ? 'bg-[#FF2E93] text-white' : 'text-zinc-400'
-                  }`}
-                >
-                  Misión (Chincheta)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCreateType('lugar')}
-                  className={`py-2 rounded-lg text-xs font-bold ${
-                    createType === 'lugar' ? 'bg-[#00F5D4] text-zinc-950' : 'text-zinc-400'
-                  }`}
-                >
-                  Lugar (Icono)
-                </button>
-              </div>
-
-              <div>
-                <label className="text-[11px] font-bold uppercase text-zinc-400">Nombre</label>
-                <input
-                  value={formTitle}
-                  onChange={(e) => setFormTitle(e.target.value)}
-                  placeholder={createType === 'mision' ? 'Ej. Cena en Gros' : 'Ej. Monte Urgull'}
-                  className="mt-1 w-full rounded-xl bg-[#14151C] border border-white/10 px-3 py-2.5 text-sm outline-none focus:border-[#FF2E93]"
-                />
-              </div>
-
-              {createType === 'mision' ? (
-                <>
-                  <div>
-                    <label className="text-[11px] font-bold uppercase text-zinc-400">Nota</label>
-                    <textarea
-                      value={formNote}
-                      onChange={(e) => setFormNote(e.target.value)}
-                      rows={2}
-                      placeholder="Detalles de la misión..."
-                      className="mt-1 w-full rounded-xl bg-[#14151C] border border-white/10 px-3 py-2 text-sm outline-none focus:border-[#FF2E93]"
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="text-[11px] font-bold uppercase text-zinc-400">Asignada a</label>
-                      <select
-                        value={formAssignee}
-                        onChange={(e) => setFormAssignee(e.target.value)}
-                        className="mt-1 w-full rounded-xl bg-[#14151C] border border-white/10 px-3 py-2.5 text-sm"
-                      >
-                        <option>Ambos</option>
-                        <option>Maialen</option>
-                        <option>Aritz</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="text-[11px] font-bold uppercase text-zinc-400">XP</label>
-                      <input
-                        type="number"
-                        value={formXp}
-                        onChange={(e) => setFormXp(e.target.value)}
-                        className="mt-1 w-full rounded-xl bg-[#14151C] border border-white/10 px-3 py-2.5 text-sm"
-                      />
-                    </div>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div>
-                    <label className="text-[11px] font-bold uppercase text-zinc-400">Categoría</label>
-                    <input
-                      value={formCategory}
-                      onChange={(e) => setFormCategory(e.target.value)}
-                      className="mt-1 w-full rounded-xl bg-[#14151C] border border-white/10 px-3 py-2.5 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[11px] font-bold uppercase text-zinc-400">
-                      Icono ({ICON_META[formIcon]?.label})
-                    </label>
-                    <div className="mt-2 grid grid-cols-5 gap-2 max-h-64 overflow-y-auto pr-1">
-                      {ICON_KEYS.map((k) => {
-                        const selected = formIcon === k;
-                        return (
-                          <button
-                            type="button"
-                            key={k}
-                            onClick={() => {
-                              setFormIcon(k);
-                              setFormCategory(ICON_META[k]?.label || formCategory);
-                            }}
-                            className={`flex flex-col items-center gap-1 p-1.5 rounded-xl border transition ${
-                              selected
-                                ? 'bg-white/10 border-[#FF2E93] ring-2 ring-[#FF2E93]/40'
-                                : 'bg-[#14151C] border-white/10 hover:border-white/25'
-                            }`}
-                          >
-                            <GtaIconBadge iconKey={k} size={38} />
-                            <span className="text-[9px] text-zinc-300 leading-tight text-center truncate w-full">
-                              {ICON_META[k]?.label}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </>
-              )}
-
-              <div className="text-[11px] text-zinc-400 flex items-center justify-between">
-                <span>
-                  Coords: {pendingCoords[0].toFixed(4)}, {pendingCoords[1].toFixed(4)}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTab('mapa');
-                    setPinMode(true);
-                  }}
-                  className="text-[#00F5D4] underline"
-                >
-                  Elegir en mapa
-                </button>
-              </div>
-
-              <button
-                type="submit"
-                className="w-full py-3 rounded-xl bg-gradient-to-r from-[#FF2E93] to-[#FF5CA8] text-xs font-black uppercase tracking-wider"
-              >
-                Guardar en el mapa
-              </button>
-            </form>
-          )}
-
-          {tab === 'actividades' && (
-            <div className="p-4 space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-sm font-black uppercase tracking-wider">Planes de la semana</h2>
-                  <p className="text-[11px] text-zinc-400">Marca Maialen, Aritz o Ambos para ubicarlo en el mapa.</p>
-                </div>
-                <button
-                  onClick={rotateWeekProposals}
-                  className="px-2.5 py-1.5 rounded-xl bg-[#14151C] border border-white/15 text-[11px] font-bold flex items-center gap-1 hover:border-[#00F5D4]"
-                >
-                  <RefreshCw className="w-3.5 h-3.5 text-[#00F5D4]" />
-                  Nueva semana
-                </button>
-              </div>
-
-              <div className="space-y-3">
-                {state.proposals
-                  .filter((p) => !p.dismissed)
-                  .map((p) => {
-                    const bothAccepted = p.maialenAccepted && p.aritzAccepted;
-                    return (
-                      <div
-                        key={p.id}
-                        className={`rounded-2xl bg-[#14151C] p-3.5 border ${
-                          bothAccepted
-                            ? 'border-[#FF2E93] shadow-[0_0_20px_rgba(255,46,147,0.2)]'
-                            : 'border-white/10'
-                        }`}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <div className="text-[10px] font-bold uppercase text-[#00F5D4]">
-                              Propuesta semanal · +{p.xp} XP
-                            </div>
-                            <div className="text-sm font-bold text-white">{p.title}</div>
-                            <div className="text-xs text-zinc-400 mt-0.5">{p.summary}</div>
-                          </div>
-                          <button
-                            onClick={() =>
-                              setState((prev) => ({
-                                ...prev,
-                                proposals: prev.proposals.map((item) =>
-                                  item.id === p.id ? { ...item, dismissed: true } : item
-                                ),
-                              }))
-                            }
-                            className="text-zinc-500 hover:text-zinc-200"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-
-                        <div className="mt-3 grid grid-cols-3 gap-1.5">
-                          <button
-                            onClick={() => toggleProposalAccept(p.id, 'maialen')}
-                            className={`py-1.5 rounded-xl text-[11px] font-bold border ${
-                              p.maialenAccepted
-                                ? 'bg-[#FF2E93] border-[#FF2E93] text-white'
-                                : 'bg-white/5 border-white/10 text-zinc-300'
-                            }`}
-                          >
-                            Maialen {p.maialenAccepted ? '✓' : ''}
-                          </button>
-                          <button
-                            onClick={() => toggleProposalAccept(p.id, 'aritz')}
-                            className={`py-1.5 rounded-xl text-[11px] font-bold border ${
-                              p.aritzAccepted
-                                ? 'bg-[#00F5D4] border-[#00F5D4] text-zinc-950'
-                                : 'bg-white/5 border-white/10 text-zinc-300'
-                            }`}
-                          >
-                            Aritz {p.aritzAccepted ? '✓' : ''}
-                          </button>
-                          <button
-                            onClick={() => toggleProposalAccept(p.id, 'ambos')}
-                            className={`py-1.5 rounded-xl text-[11px] font-bold border ${
-                              bothAccepted
-                                ? 'bg-gradient-to-r from-[#FF2E93] to-[#00F5D4] border-transparent text-zinc-950'
-                                : 'bg-white/5 border-white/10 text-zinc-300'
-                            }`}
-                          >
-                            Ambos {bothAccepted ? '✓' : ''}
-                          </button>
-                        </div>
-
-                        {bothAccepted && !p.addedToMap && (
-                          <button
-                            onClick={() => openProposalModal(p)}
-                            className="mt-2.5 w-full py-2 rounded-xl bg-gradient-to-r from-[#FF2E93] to-[#00F5D4] text-zinc-950 text-xs font-black uppercase tracking-wider"
-                          >
-                            Ubicar y añadir al mapa
-                          </button>
-                        )}
-                        {p.addedToMap && (
-                          <div className="mt-2 text-[11px] font-bold text-[#00F5D4]">
-                            ✓ Añadido al mapa de Donostia
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-              </div>
-
-              <div className="pt-2">
-                <h3 className="text-xs font-black uppercase tracking-wider text-zinc-400 mb-2">
-                  Historial reciente
-                </h3>
-                <div className="space-y-2">
-                  {state.activity.map((a) => (
-                    <div
-                      key={a.id}
-                      className="rounded-xl bg-[#14151C] border border-white/10 px-3 py-2 flex items-center justify-between text-xs"
-                    >
-                      <span className="text-zinc-200">{a.text}</span>
-                      <span className="text-[#FF5CA8] font-bold">+{a.xp}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {tab === 'perfil' && (
-            <div className="p-4 space-y-4">
-              <div className="rounded-2xl bg-[#14151C] border border-white/10 p-3 space-y-2">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                  ¿Quién eres?
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  {['Maialen', 'Aritz'].map((person) => {
-                    const active = currentUser === person;
-                    const activeStyle =
-                      person === 'Maialen'
-                        ? 'bg-[#FF2E93] border-[#FF2E93] text-white'
-                        : 'bg-[#00F5D4] border-[#00F5D4] text-zinc-950';
-                    return (
-                      <button
-                        key={person}
-                        onClick={() =>
-                          setState((prev) => ({ ...prev, currentUser: person }))
-                        }
-                        className={`py-2 rounded-xl text-xs font-black border transition ${
-                          active
-                            ? activeStyle
-                            : 'bg-white/5 border-white/10 text-zinc-300'
-                        }`}
-                      >
-                        {person}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="rounded-2xl bg-[#14151C] border border-white/10 p-4 flex items-center gap-3.5">
-                <img
-                  src="/ma-logo.png"
-                  alt="M&A"
-                  className="w-16 h-16 rounded-2xl object-contain bg-[#09090B] border border-[#FF2E93]/50"
-                />
-                <div>
-                  <div className="text-base font-black flex items-center gap-1.5">
-                    {currentUser}{' '}
-                    <Heart className="w-4 h-4 text-[#FF2E93] fill-[#FF2E93]" />
-                  </div>
-                  <div className="text-xs text-zinc-400">
-                    Perfil personal · Nivel {state.level} · {state.xp} XP · Racha {state.streak} días
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-2xl bg-[#14151C] border border-white/10 p-3.5">
-                  <div className="text-[11px] text-zinc-400">Mis misiones</div>
-                  <div className="text-2xl font-black text-[#FF5CA8] mt-1">{myMissions.length}</div>
-                </div>
-                <div className="rounded-2xl bg-[#14151C] border border-white/10 p-3.5">
-                  <div className="text-[11px] text-zinc-400">Mis planes aceptados</div>
-                  <div className="text-2xl font-black text-[#00F5D4] mt-1">{myAcceptedPlans.length}</div>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <h3 className="text-xs font-black uppercase tracking-wider text-zinc-400">
-                  Misiones de {currentUser}
-                </h3>
-                {myMissions.length === 0 ? (
-                  <div className="rounded-xl bg-[#14151C] border border-white/10 p-3 text-xs text-zinc-400">
-                    No tienes misiones activas asignadas.
-                  </div>
-                ) : (
-                  myMissions.map((m) => (
-                    <div
-                      key={m.id}
-                      className="rounded-xl bg-[#14151C] border border-white/10 p-3 flex items-center justify-between gap-2"
-                    >
-                      <div>
-                        <div className="text-[10px] font-bold uppercase text-[#FF5CA8]">
-                          {m.assignee} · +{m.xp} XP
-                        </div>
-                        <div className="text-xs font-bold text-white">{m.title}</div>
-                      </div>
-                      <button
-                        onClick={() => completeMission(m.id)}
-                        className="shrink-0 px-2.5 py-1.5 rounded-lg bg-[#FF2E93] text-[11px] font-bold"
-                      >
-                        Hecho
-                      </button>
-                    </div>
-                  ))
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <h3 className="text-xs font-black uppercase tracking-wider text-zinc-400">
-                  Planes aceptados por {currentUser}
-                </h3>
-                {myAcceptedPlans.length === 0 ? (
-                  <div className="rounded-xl bg-[#14151C] border border-white/10 p-3 text-xs text-zinc-400">
-                    Todavía no has aceptado ningún plan esta semana.
-                  </div>
-                ) : (
-                  myAcceptedPlans.map((p) => (
-                    <div
-                      key={p.id}
-                      className="rounded-xl bg-[#14151C] border border-white/10 p-3 flex items-center justify-between text-xs"
-                    >
-                      <span className="font-semibold text-white">{p.title}</span>
-                      <span className="text-[#00F5D4] font-bold">+{p.xp} XP</span>
-                    </div>
-                  ))
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <h3 className="text-xs font-black uppercase tracking-wider text-zinc-400">
-                  Historial de {currentUser}
-                </h3>
-                {myActivity.length === 0 ? (
-                  <div className="rounded-xl bg-[#14151C] border border-white/10 p-3 text-xs text-zinc-400">
-                    Sin actividad reciente registrada.
-                  </div>
-                ) : (
-                  myActivity.map((a) => (
-                    <div
-                      key={a.id}
-                      className="rounded-xl bg-[#14151C] border border-white/10 px-3 py-2 flex items-center justify-between text-xs"
-                    >
-                      <span className="text-zinc-200">{a.text}</span>
-                      <span className="text-[#FF5CA8] font-bold">+{a.xp}</span>
-                    </div>
-                  ))
-                )}
-              </div>
-
-              <button
-                onClick={() => {
-                  localStorage.removeItem(STORAGE_KEY);
-                  setState(INITIAL_STATE);
-                  showToast('Datos restablecidos');
-                }}
-                className="w-full py-2.5 rounded-xl bg-white/5 border border-white/15 text-xs font-bold text-zinc-300 hover:border-[#FF2E93]"
-              >
-                Restablecer datos locales
-              </button>
-            </div>
-          )}
-        </main>
-
-        <nav className="z-20 grid grid-cols-5 bg-[#111218]/95 backdrop-blur-md border-t border-white/10 py-2">
-          {[
-            { id: 'mapa', label: 'Mapa', Icon: MapIcon },
-            { id: 'misiones', label: 'Misiones', Icon: Target },
-            { id: 'crear', label: 'Crear', Icon: PlusCircle },
-            { id: 'actividades', label: 'Planes', Icon: Sparkles },
-            { id: 'perfil', label: 'Perfil', Icon: User },
-          ].map(({ id, label, Icon }) => {
-            const active = tab === id;
-            return (
-              <button
-                key={id}
-                onClick={() => setTab(id)}
-                className={`flex flex-col items-center gap-0.5 text-[10px] font-bold ${
-                  active ? 'text-[#FF2E93]' : 'text-zinc-400'
-                }`}
-              >
-                <Icon className="w-5 h-5" />
-                <span>{label}</span>
-              </button>
-            );
-          })}
-        </nav>
-
-        {proposalModal && (
-          <div className="absolute inset-0 z-[1200] bg-black/75 backdrop-blur-sm flex items-end">
-            <form
-              onSubmit={saveProposalToMap}
-              className="w-full rounded-t-3xl bg-[#14151C] border-t-2 border-[#FF2E93] p-5 space-y-3"
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm font-black">
-                  <Calendar className="w-4 h-4 text-[#00F5D4]" />
-                  <span>{proposalModal.title}</span>
-                </div>
-                <button type="button" onClick={() => setProposalModal(null)}>
-                  <X className="w-4 h-4 text-zinc-400" />
-                </button>
-              </div>
-              <input
-                value={proposalForm.place}
-                onChange={(e) => setProposalForm((f) => ({ ...f, place: e.target.value }))}
-                placeholder="Nombre del sitio"
-                className="w-full rounded-xl bg-[#0D0E13] border border-white/10 px-3 py-2 text-sm"
-              />
-              <div className="grid grid-cols-2 gap-2">
-                <input
-                  value={proposalForm.day}
-                  onChange={(e) => setProposalForm((f) => ({ ...f, day: e.target.value }))}
-                  placeholder="Día"
-                  className="rounded-xl bg-[#0D0E13] border border-white/10 px-3 py-2 text-sm"
-                />
-                <input
-                  type="date"
-                  value={proposalForm.date}
-                  onChange={(e) => setProposalForm((f) => ({ ...f, date: e.target.value }))}
-                  className="rounded-xl bg-[#0D0E13] border border-white/10 px-3 py-2 text-sm"
-                />
-              </div>
-              <select
-                value={proposalForm.owner}
-                onChange={(e) => setProposalForm((f) => ({ ...f, owner: e.target.value }))}
-                className="w-full rounded-xl bg-[#0D0E13] border border-white/10 px-3 py-2 text-sm"
-              >
-                <option>Ambos</option>
-                <option>Maialen</option>
-                <option>Aritz</option>
-              </select>
-
-              <div className="flex items-center justify-between rounded-xl bg-[#0D0E13] border border-white/10 px-3 py-2 text-[11px]">
-                <span className="text-zinc-400">
-                  Coords:{' '}
-                  <strong className="text-zinc-200">
-                    {(proposalForm.coords || DONOSTIA_CENTER)[0].toFixed(4)},{' '}
-                    {(proposalForm.coords || DONOSTIA_CENTER)[1].toFixed(4)}
-                  </strong>
-                </span>
-                <button
-                  type="button"
-                  onClick={startPickProposalLocation}
-                  className="flex items-center gap-1 font-bold text-[#00F5D4] hover:underline"
-                >
-                  <MapPin className="w-3.5 h-3.5" />
-                  Elegir en el mapa
-                </button>
-              </div>
-
-              <button
-                type="submit"
-                className="w-full py-2.5 rounded-xl bg-[#FF2E93] text-xs font-black uppercase tracking-wider"
-              >
-                Añadir al mapa
-              </button>
-            </form>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
+          <div className="absolute top-16 left-1/2 -translate-x
