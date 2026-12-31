@@ -135,6 +135,7 @@ const WEEKLY_PROPOSALS = [
 ];
 
 const INITIAL_STATE = {
+  currentUser: 'Maialen',
   xp: 1240,
   level: 7,
   streak: 12,
@@ -189,7 +190,7 @@ const INITIAL_STATE = {
     addedToMap: false,
   })),
   activity: [
-    { id: 'a1', text: 'Maialen y Aritz completaron "Paseo por el Kursaal"', xp: 140, time: 'Ayer' },
+    { id: 'a1', text: 'Maialen y Aritz completaron "Paseo por el Kursaal"', xp: 140, time: 'Ayer', owner: 'Ambos' },
   ],
 };
 
@@ -294,6 +295,8 @@ export default function LifeModeDemo() {
   const gpsMarkerRef = useRef(null);
   const pinModeRef = useRef(false);
 
+  const currentUser = state.currentUser || 'Maialen';
+
   useEffect(() => {
     pinModeRef.current = pinMode;
   }, [pinMode]);
@@ -385,7 +388,6 @@ export default function LifeModeDemo() {
       });
       gpsMarkerRef.current = L.marker(gpsCoords, { icon: gpsIcon, interactive: false }).addTo(map);
 
-      // Marcadores de lugares: cada icono con su fondo pastel y dibujo SVG exacto
       state.places.forEach((place) => {
         const meta = ICON_META[place.icon] || ICON_META.fork;
         const svgInner = ICON_PATHS_SVG[place.icon] || ICON_PATHS_SVG.fork;
@@ -451,6 +453,33 @@ export default function LifeModeDemo() {
     [state.missions]
   );
 
+  // Elementos filtrados exclusivamente para el usuario seleccionado en Perfil
+  const myMissions = useMemo(
+    () =>
+      activeMissions.filter(
+        (m) => m.assignee === currentUser || m.assignee === 'Ambos'
+      ),
+    [activeMissions, currentUser]
+  );
+
+  const myAcceptedPlans = useMemo(
+    () =>
+      state.proposals.filter((p) => {
+        if (p.dismissed) return false;
+        return currentUser === 'Maialen' ? p.maialenAccepted : p.aritzAccepted;
+      }),
+    [state.proposals, currentUser]
+  );
+
+  const myActivity = useMemo(
+    () =>
+      state.activity.filter((a) => {
+        if (a.owner) return a.owner === currentUser || a.owner === 'Ambos';
+        return a.text?.includes(currentUser) || a.text?.includes('Ambos');
+      }),
+    [state.activity, currentUser]
+  );
+
   const completeMission = (missionId) => {
     setState((prev) => {
       const target = prev.missions.find((m) => m.id === missionId);
@@ -472,6 +501,7 @@ export default function LifeModeDemo() {
             text: `Completada "${target.title}" (${target.assignee})`,
             xp: target.xp,
             time: 'Ahora',
+            owner: target.assignee,
           },
           ...prev.activity,
         ],
@@ -520,15 +550,18 @@ export default function LifeModeDemo() {
   const toggleProposalAccept = (id, who) => {
     setState((prev) => ({
       ...prev,
-      proposals: prev.proposals.map((p) =>
-        p.id === id
-          ? {
-              ...p,
-              maialenAccepted: who === 'maialen' ? !p.maialenAccepted : p.maialenAccepted,
-              aritzAccepted: who === 'aritz' ? !p.aritzAccepted : p.aritzAccepted,
-            }
-          : p
-      ),
+      proposals: prev.proposals.map((p) => {
+        if (p.id !== id) return p;
+        if (who === 'ambos') {
+          const both = p.maialenAccepted && p.aritzAccepted;
+          return { ...p, maialenAccepted: !both, aritzAccepted: !both };
+        }
+        return {
+          ...p,
+          maialenAccepted: who === 'maialen' ? !p.maialenAccepted : p.maialenAccepted,
+          aritzAccepted: who === 'aritz' ? !p.aritzAccepted : p.aritzAccepted,
+        };
+      }),
     }));
   };
 
@@ -605,7 +638,9 @@ export default function LifeModeDemo() {
               <div className="text-xs font-black tracking-widest uppercase text-white flex items-center gap-1.5">
                 LIFE MODE <span className="text-[#FF2E93]">M&amp;A</span>
               </div>
-              <div className="text-[11px] text-zinc-400">Donostia · Nv. {state.level}</div>
+              <div className="text-[11px] text-zinc-400">
+                {currentUser} · Nv. {state.level}
+              </div>
             </div>
           </div>
           <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-[#FF2E93]/15 text-[#FF5CA8] border border-[#FF2E93]/40">
@@ -631,7 +666,6 @@ export default function LifeModeDemo() {
             <div className="relative w-full h-full">
               <div ref={mapContainerRef} className="w-full h-full" />
 
-              {/* Botones flotantes con z-[1000] para estar siempre por encima de Leaflet */}
               <div className="absolute right-3 top-3 z-[1000] flex flex-col gap-2">
                 <button
                   onClick={() => mapInstanceRef.current?.zoomIn()}
@@ -876,7 +910,7 @@ export default function LifeModeDemo() {
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-sm font-black uppercase tracking-wider">Planes de la semana</h2>
-                  <p className="text-[11px] text-zinc-400">Si ambos aceptáis, añadid detalles y al mapa.</p>
+                  <p className="text-[11px] text-zinc-400">Marca Maialen, Aritz o Ambos para añadirlo al mapa.</p>
                 </div>
                 <button
                   onClick={rotateWeekProposals}
@@ -924,10 +958,10 @@ export default function LifeModeDemo() {
                           </button>
                         </div>
 
-                        <div className="mt-3 flex items-center gap-2">
+                        <div className="mt-3 grid grid-cols-3 gap-1.5">
                           <button
                             onClick={() => toggleProposalAccept(p.id, 'maialen')}
-                            className={`flex-1 py-1.5 rounded-xl text-xs font-bold border ${
+                            className={`py-1.5 rounded-xl text-[11px] font-bold border ${
                               p.maialenAccepted
                                 ? 'bg-[#FF2E93] border-[#FF2E93] text-white'
                                 : 'bg-white/5 border-white/10 text-zinc-300'
@@ -937,13 +971,23 @@ export default function LifeModeDemo() {
                           </button>
                           <button
                             onClick={() => toggleProposalAccept(p.id, 'aritz')}
-                            className={`flex-1 py-1.5 rounded-xl text-xs font-bold border ${
+                            className={`py-1.5 rounded-xl text-[11px] font-bold border ${
                               p.aritzAccepted
                                 ? 'bg-[#00F5D4] border-[#00F5D4] text-zinc-950'
                                 : 'bg-white/5 border-white/10 text-zinc-300'
                             }`}
                           >
                             Aritz {p.aritzAccepted ? '✓' : ''}
+                          </button>
+                          <button
+                            onClick={() => toggleProposalAccept(p.id, 'ambos')}
+                            className={`py-1.5 rounded-xl text-[11px] font-bold border ${
+                              bothAccepted
+                                ? 'bg-gradient-to-r from-[#FF2E93] to-[#00F5D4] border-transparent text-zinc-950'
+                                : 'bg-white/5 border-white/10 text-zinc-300'
+                            }`}
+                          >
+                            Ambos {bothAccepted ? '✓' : ''}
                           </button>
                         </div>
 
@@ -986,6 +1030,37 @@ export default function LifeModeDemo() {
 
           {tab === 'perfil' && (
             <div className="p-4 space-y-4">
+              {/* Selector de quién eres */}
+              <div className="rounded-2xl bg-[#14151C] border border-white/10 p-3 space-y-2">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                  ¿Quién eres?
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {['Maialen', 'Aritz'].map((person) => {
+                    const active = currentUser === person;
+                    const activeStyle =
+                      person === 'Maialen'
+                        ? 'bg-[#FF2E93] border-[#FF2E93] text-white'
+                        : 'bg-[#00F5D4] border-[#00F5D4] text-zinc-950';
+                    return (
+                      <button
+                        key={person}
+                        onClick={() =>
+                          setState((prev) => ({ ...prev, currentUser: person }))
+                        }
+                        className={`py-2 rounded-xl text-xs font-black border transition ${
+                          active
+                            ? activeStyle
+                            : 'bg-white/5 border-white/10 text-zinc-300'
+                        }`}
+                      >
+                        {person}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               <div className="rounded-2xl bg-[#14151C] border border-white/10 p-4 flex items-center gap-3.5">
                 <img
                   src="/ma-logo.png"
@@ -994,23 +1069,100 @@ export default function LifeModeDemo() {
                 />
                 <div>
                   <div className="text-base font-black flex items-center gap-1.5">
-                    Maialen &amp; Aritz <Heart className="w-4 h-4 text-[#FF2E93] fill-[#FF2E93]" />
+                    {currentUser}{' '}
+                    <Heart className="w-4 h-4 text-[#FF2E93] fill-[#FF2E93]" />
                   </div>
                   <div className="text-xs text-zinc-400">
-                    Nivel {state.level} · {state.xp} XP · Racha {state.streak} días
+                    Perfil personal · Nivel {state.level} · {state.xp} XP · Racha {state.streak} días
                   </div>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-2xl bg-[#14151C] border border-white/10 p-3.5">
-                  <div className="text-[11px] text-zinc-400">Lugares marcados</div>
-                  <div className="text-2xl font-black text-[#00F5D4] mt-1">{state.places.length}</div>
+                  <div className="text-[11px] text-zinc-400">Mis misiones</div>
+                  <div className="text-2xl font-black text-[#FF5CA8] mt-1">{myMissions.length}</div>
                 </div>
                 <div className="rounded-2xl bg-[#14151C] border border-white/10 p-3.5">
-                  <div className="text-[11px] text-zinc-400">Misiones activas</div>
-                  <div className="text-2xl font-black text-[#FF5CA8] mt-1">{activeMissions.length}</div>
+                  <div className="text-[11px] text-zinc-400">Mis planes aceptados</div>
+                  <div className="text-2xl font-black text-[#00F5D4] mt-1">{myAcceptedPlans.length}</div>
                 </div>
+              </div>
+
+              {/* Lista exclusiva de misiones de esta persona */}
+              <div className="space-y-2">
+                <h3 className="text-xs font-black uppercase tracking-wider text-zinc-400">
+                  Misiones de {currentUser}
+                </h3>
+                {myMissions.length === 0 ? (
+                  <div className="rounded-xl bg-[#14151C] border border-white/10 p-3 text-xs text-zinc-400">
+                    No tienes misiones activas asignadas.
+                  </div>
+                ) : (
+                  myMissions.map((m) => (
+                    <div
+                      key={m.id}
+                      className="rounded-xl bg-[#14151C] border border-white/10 p-3 flex items-center justify-between gap-2"
+                    >
+                      <div>
+                        <div className="text-[10px] font-bold uppercase text-[#FF5CA8]">
+                          {m.assignee} · +{m.xp} XP
+                        </div>
+                        <div className="text-xs font-bold text-white">{m.title}</div>
+                      </div>
+                      <button
+                        onClick={() => completeMission(m.id)}
+                        className="shrink-0 px-2.5 py-1.5 rounded-lg bg-[#FF2E93] text-[11px] font-bold"
+                      >
+                        Hecho
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Planes aceptados por esta persona */}
+              <div className="space-y-2">
+                <h3 className="text-xs font-black uppercase tracking-wider text-zinc-400">
+                  Planes aceptados por {currentUser}
+                </h3>
+                {myAcceptedPlans.length === 0 ? (
+                  <div className="rounded-xl bg-[#14151C] border border-white/10 p-3 text-xs text-zinc-400">
+                    Todavía no has aceptado ningún plan esta semana.
+                  </div>
+                ) : (
+                  myAcceptedPlans.map((p) => (
+                    <div
+                      key={p.id}
+                      className="rounded-xl bg-[#14151C] border border-white/10 p-3 flex items-center justify-between text-xs"
+                    >
+                      <span className="font-semibold text-white">{p.title}</span>
+                      <span className="text-[#00F5D4] font-bold">+{p.xp} XP</span>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Actividad exclusiva de esta persona */}
+              <div className="space-y-2">
+                <h3 className="text-xs font-black uppercase tracking-wider text-zinc-400">
+                  Historial de {currentUser}
+                </h3>
+                {myActivity.length === 0 ? (
+                  <div className="rounded-xl bg-[#14151C] border border-white/10 p-3 text-xs text-zinc-400">
+                    Sin actividad reciente registrada.
+                  </div>
+                ) : (
+                  myActivity.map((a) => (
+                    <div
+                      key={a.id}
+                      className="rounded-xl bg-[#14151C] border border-white/10 px-3 py-2 flex items-center justify-between text-xs"
+                    >
+                      <span className="text-zinc-200">{a.text}</span>
+                      <span className="text-[#FF5CA8] font-bold">+{a.xp}</span>
+                    </div>
+                  ))
+                )}
               </div>
 
               <button
