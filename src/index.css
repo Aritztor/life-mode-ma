@@ -1,0 +1,38 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+.gps-pulse-ring {
+  animation: pulse-ring 2.2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+}
+
+.leaflet-container {
+  background: #CBE6EF !important;
+  font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+.leaflet-tile-pane {
+  filter: saturate(2.1) contrast(1.06) brightness(1.02) hue-rotate(-6deg);
+}
+
+.leaflet-control-attribution {
+  background: rgba(9, 9, 11, 0.65) !important;
+  color: rgba(255, 255, 255, 0.7) !important;
+  font-size: 9px !important;
+  border-top-left-radius: 6px;
+}
+
+.leaflet-control-attribution a {
+  color: #00F5D4 !important;
+}
