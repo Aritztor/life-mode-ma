@@ -614,14 +614,14 @@ export default function LifeModeDemo() {
         </header>
 
         {completedBanner && (
-          <div className="absolute top-16 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-full bg-[#14151C]/95 border border-[#FF2E93] shadow-lg flex items-center gap-2 text-xs font-extrabold tracking-wide">
+          <div className="absolute top-16 left-1/2 -translate-x-1/2 z-[1100] px-4 py-2 rounded-full bg-[#14151C]/95 border border-[#FF2E93] shadow-lg flex items-center gap-2 text-xs font-extrabold tracking-wide">
             <CheckCircle2 className="w-4 h-4 text-[#00F5D4]" />
             <span>MISSION COMPLETED +{completedBanner.xp} XP</span>
           </div>
         )}
 
         {toast && (
-          <div className="absolute top-16 left-1/2 -translate-x-1/2 z-40 px-3.5 py-1.5 rounded-full bg-zinc-900/95 border border-white/15 text-xs text-zinc-100 shadow-lg">
+          <div className="absolute top-16 left-1/2 -translate-x-1/2 z-[1100] px-3.5 py-1.5 rounded-full bg-zinc-900/95 border border-white/15 text-xs text-zinc-100 shadow-lg">
             {toast}
           </div>
         )}
@@ -631,24 +631,25 @@ export default function LifeModeDemo() {
             <div className="relative w-full h-full">
               <div ref={mapContainerRef} className="w-full h-full" />
 
-              <div className="absolute right-3 top-3 z-20 flex flex-col gap-2">
+              {/* Botones flotantes con z-[1000] para estar siempre por encima de Leaflet */}
+              <div className="absolute right-3 top-3 z-[1000] flex flex-col gap-2">
                 <button
                   onClick={() => mapInstanceRef.current?.zoomIn()}
-                  className="w-9 h-9 rounded-xl bg-[#111218]/90 border border-white/15 flex items-center justify-center hover:border-[#FF2E93]"
+                  className="w-9 h-9 rounded-xl bg-[#111218]/90 border border-white/15 flex items-center justify-center hover:border-[#FF2E93] shadow-lg"
                   title="Acercar"
                 >
                   <Plus className="w-4 h-4" />
                 </button>
                 <button
                   onClick={() => mapInstanceRef.current?.zoomOut()}
-                  className="w-9 h-9 rounded-xl bg-[#111218]/90 border border-white/15 flex items-center justify-center hover:border-[#FF2E93]"
+                  className="w-9 h-9 rounded-xl bg-[#111218]/90 border border-white/15 flex items-center justify-center hover:border-[#FF2E93] shadow-lg"
                   title="Alejar"
                 >
                   <Minus className="w-4 h-4" />
                 </button>
                 <button
                   onClick={() => mapInstanceRef.current?.setView(gpsCoords, 17)}
-                  className="w-9 h-9 rounded-xl bg-[#111218]/90 border border-white/15 flex items-center justify-center text-[#00F5D4] hover:border-[#00F5D4]"
+                  className="w-9 h-9 rounded-xl bg-[#111218]/90 border border-white/15 flex items-center justify-center text-[#00F5D4] hover:border-[#00F5D4] shadow-lg"
                   title="Centrar GPS"
                 >
                   <Navigation className="w-4 h-4" />
@@ -658,7 +659,7 @@ export default function LifeModeDemo() {
                     setPinMode((v) => !v);
                     showToast(!pinMode ? 'Toca el mapa para fijar un lugar' : 'Modo pin desactivado');
                   }}
-                  className={`w-9 h-9 rounded-xl border flex items-center justify-center ${
+                  className={`w-9 h-9 rounded-xl border flex items-center justify-center shadow-lg ${
                     pinMode
                       ? 'bg-[#FF2E93] border-[#FF2E93] text-white'
                       : 'bg-[#111218]/90 border-white/15 text-[#FF5CA8]'
@@ -670,7 +671,7 @@ export default function LifeModeDemo() {
               </div>
 
               {selectedMission && (
-                <div className="absolute left-3 right-3 bottom-3 z-30 rounded-2xl bg-[#14151C]/95 backdrop-blur-md border border-white/15 border-t-2 border-t-[#FF2E93] p-4 shadow-2xl">
+                <div className="absolute left-3 right-3 bottom-3 z-[1000] rounded-2xl bg-[#14151C]/95 backdrop-blur-md border border-white/15 border-t-2 border-t-[#FF2E93] p-4 shadow-2xl">
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <div className="text-[10px] font-bold uppercase tracking-wider text-[#FF5CA8]">
@@ -1051,7 +1052,7 @@ export default function LifeModeDemo() {
         </nav>
 
         {proposalModal && (
-          <div className="absolute inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end">
+          <div className="absolute inset-0 z-[1200] bg-black/75 backdrop-blur-sm flex items-end">
             <form
               onSubmit={saveProposalToMap}
               className="w-full rounded-t-3xl bg-[#14151C] border-t-2 border-[#FF2E93] p-5 space-y-3"
