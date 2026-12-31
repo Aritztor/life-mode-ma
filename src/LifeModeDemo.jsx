@@ -268,6 +268,7 @@ export default function LifeModeDemo() {
   const [tab, setTab] = useState('mapa');
   const [selectedMission, setSelectedMission] = useState(null);
   const [pinMode, setPinMode] = useState(false);
+  const [pickingProposal, setPickingProposal] = useState(null);
   const [pendingCoords, setPendingCoords] = useState(DONOSTIA_CENTER);
   const [gpsCoords, setGpsCoords] = useState(DONOSTIA_CENTER);
   const [toast, setToast] = useState(null);
@@ -279,6 +280,7 @@ export default function LifeModeDemo() {
     date: '',
     owner: 'Ambos',
     icon: 'heart',
+    coords: DONOSTIA_CENTER,
   });
 
   const [createType, setCreateType] = useState('mision');
@@ -294,12 +296,17 @@ export default function LifeModeDemo() {
   const markersLayerRef = useRef(null);
   const gpsMarkerRef = useRef(null);
   const pinModeRef = useRef(false);
+  const pickingProposalRef = useRef(null);
 
   const currentUser = state.currentUser || 'Maialen';
 
   useEffect(() => {
     pinModeRef.current = pinMode;
   }, [pinMode]);
+
+  useEffect(() => {
+    pickingProposalRef.current = pickingProposal;
+  }, [pickingProposal]);
 
   useEffect(() => {
     try {
@@ -327,7 +334,7 @@ export default function LifeModeDemo() {
   }, []);
 
   useEffect(() => {
-    if (tab !== 'mapa' || !mapContainerRef.current) return;
+    if (!mapContainerRef.current) return;
     let cancelled = false;
 
     loadLeaflet().then((L) => {
@@ -354,6 +361,16 @@ export default function LifeModeDemo() {
         map.on('click', (e) => {
           const coords = [Number(e.latlng.lat.toFixed(5)), Number(e.latlng.lng.toFixed(5))];
           setPendingCoords(coords);
+
+          if (pickingProposalRef.current) {
+            const targetProposal = pickingProposalRef.current;
+            setPickingProposal(null);
+            setProposalForm((prev) => ({ ...prev, coords }));
+            setProposalModal(targetProposal);
+            showToast('Ubicación del plan fijada');
+            return;
+          }
+
           if (pinModeRef.current) {
             setPinMode(false);
             setCreateType('lugar');
@@ -440,7 +457,9 @@ export default function LifeModeDemo() {
           m.on('click', () => setSelectedMission(mission));
         });
 
-      setTimeout(() => map.invalidateSize(), 120);
+      if (tab === 'mapa') {
+        setTimeout(() => map.invalidateSize(), 120);
+      }
     });
 
     return () => {
@@ -453,7 +472,6 @@ export default function LifeModeDemo() {
     [state.missions]
   );
 
-  // Elementos filtrados exclusivamente para el usuario seleccionado en Perfil
   const myMissions = useMemo(
     () =>
       activeMissions.filter(
@@ -573,13 +591,22 @@ export default function LifeModeDemo() {
       date: '2027-01-09',
       owner: 'Ambos',
       icon: proposal.icon || 'heart',
+      coords: proposal.coords || DONOSTIA_CENTER,
     });
+  };
+
+  const startPickProposalLocation = () => {
+    if (!proposalModal) return;
+    setPickingProposal(proposalModal);
+    setProposalModal(null);
+    setTab('mapa');
+    showToast('Toca el mapa donde quieras ubicar el plan');
   };
 
   const saveProposalToMap = (e) => {
     e.preventDefault();
     if (!proposalModal) return;
-    const coords = proposalModal.coords || DONOSTIA_CENTER;
+    const coords = proposalForm.coords || proposalModal.coords || DONOSTIA_CENTER;
     const newMission = {
       id: `m_${Date.now()}`,
       title: proposalModal.title,
@@ -601,11 +628,12 @@ export default function LifeModeDemo() {
       missions: [newMission, ...prev.missions],
       places: [newPlace, ...prev.places],
       proposals: prev.proposals.map((p) =>
-        p.id === proposalModal.id ? { ...p, addedToMap: true } : p
+        p.id === proposalModal.id ? { ...p, addedToMap: true, coords } : p
       ),
     }));
     setProposalModal(null);
     setTab('mapa');
+    setTimeout(() => mapInstanceRef.current?.setView(coords, 17), 150);
     showToast('Plan semanal añadido al mapa');
   };
 
@@ -662,77 +690,100 @@ export default function LifeModeDemo() {
         )}
 
         <main className="relative flex-1 overflow-y-auto">
-          {tab === 'mapa' && (
-            <div className="relative w-full h-full">
-              <div ref={mapContainerRef} className="w-full h-full" />
+          {/* El mapa permanece montado en el DOM y solo se oculta con hidden para evitar pantalla negra */}
+          <div className={`relative w-full h-full ${tab === 'mapa' ? 'block' : 'hidden'}`}>
+            <div ref={mapContainerRef} className="w-full h-full" />
 
-              <div className="absolute right-3 top-3 z-[1000] flex flex-col gap-2">
-                <button
-                  onClick={() => mapInstanceRef.current?.zoomIn()}
-                  className="w-9 h-9 rounded-xl bg-[#111218]/90 border border-white/15 flex items-center justify-center hover:border-[#FF2E93] shadow-lg"
-                  title="Acercar"
-                >
-                  <Plus className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={() => mapInstanceRef.current?.zoomOut()}
-                  className="w-9 h-9 rounded-xl bg-[#111218]/90 border border-white/15 flex items-center justify-center hover:border-[#FF2E93] shadow-lg"
-                  title="Alejar"
-                >
-                  <Minus className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={() => mapInstanceRef.current?.setView(gpsCoords, 17)}
-                  className="w-9 h-9 rounded-xl bg-[#111218]/90 border border-white/15 flex items-center justify-center text-[#00F5D4] hover:border-[#00F5D4] shadow-lg"
-                  title="Centrar GPS"
-                >
-                  <Navigation className="w-4 h-4" />
-                </button>
+            {pickingProposal && (
+              <div className="absolute left-3 right-16 top-3 z-[1000] rounded-2xl bg-[#111218]/95 border border-[#00F5D4] px-3.5 py-2.5 shadow-xl flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-[10px] font-black uppercase text-[#00F5D4]">
+                    Ubicar plan en el mapa
+                  </div>
+                  <div className="text-xs text-white truncate">
+                    Toca el sitio para «{pickingProposal.title}»
+                  </div>
+                </div>
                 <button
                   onClick={() => {
-                    setPinMode((v) => !v);
-                    showToast(!pinMode ? 'Toca el mapa para fijar un lugar' : 'Modo pin desactivado');
+                    const back = pickingProposal;
+                    setPickingProposal(null);
+                    setProposalModal(back);
                   }}
-                  className={`w-9 h-9 rounded-xl border flex items-center justify-center shadow-lg ${
-                    pinMode
-                      ? 'bg-[#FF2E93] border-[#FF2E93] text-white'
-                      : 'bg-[#111218]/90 border-white/15 text-[#FF5CA8]'
-                  }`}
-                  title="Colocar pin"
+                  className="p-1 text-zinc-400 hover:text-white"
+                  title="Cancelar"
                 >
-                  <MapPin className="w-4 h-4" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
+            )}
 
-              {selectedMission && (
-                <div className="absolute left-3 right-3 bottom-3 z-[1000] rounded-2xl bg-[#14151C]/95 backdrop-blur-md border border-white/15 border-t-2 border-t-[#FF2E93] p-4 shadow-2xl">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-[#FF5CA8]">
-                        Misión · {selectedMission.assignee} · +{selectedMission.xp} XP
-                      </div>
-                      <h3 className="text-base font-black uppercase text-white mt-0.5">
-                        {selectedMission.title}
-                      </h3>
+            <div className="absolute right-3 top-3 z-[1000] flex flex-col gap-2">
+              <button
+                onClick={() => mapInstanceRef.current?.zoomIn()}
+                className="w-9 h-9 rounded-xl bg-[#111218]/90 border border-white/15 flex items-center justify-center hover:border-[#FF2E93] shadow-lg"
+                title="Acercar"
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => mapInstanceRef.current?.zoomOut()}
+                className="w-9 h-9 rounded-xl bg-[#111218]/90 border border-white/15 flex items-center justify-center hover:border-[#FF2E93] shadow-lg"
+                title="Alejar"
+              >
+                <Minus className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => mapInstanceRef.current?.setView(gpsCoords, 17)}
+                className="w-9 h-9 rounded-xl bg-[#111218]/90 border border-white/15 flex items-center justify-center text-[#00F5D4] hover:border-[#00F5D4] shadow-lg"
+                title="Centrar GPS"
+              >
+                <Navigation className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => {
+                  setPinMode((v) => !v);
+                  showToast(!pinMode ? 'Toca el mapa para fijar un lugar' : 'Modo pin desactivado');
+                }}
+                className={`w-9 h-9 rounded-xl border flex items-center justify-center shadow-lg ${
+                  pinMode
+                    ? 'bg-[#FF2E93] border-[#FF2E93] text-white'
+                    : 'bg-[#111218]/90 border-white/15 text-[#FF5CA8]'
+                }`}
+                title="Colocar pin"
+              >
+                <MapPin className="w-4 h-4" />
+              </button>
+            </div>
+
+            {selectedMission && (
+              <div className="absolute left-3 right-3 bottom-3 z-[1000] rounded-2xl bg-[#14151C]/95 backdrop-blur-md border border-white/15 border-t-2 border-t-[#FF2E93] p-4 shadow-2xl">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#FF5CA8]">
+                      Misión · {selectedMission.assignee} · +{selectedMission.xp} XP
                     </div>
-                    <button
-                      onClick={() => setSelectedMission(null)}
-                      className="p-1 rounded-lg text-zinc-400 hover:text-white"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
+                    <h3 className="text-base font-black uppercase text-white mt-0.5">
+                      {selectedMission.title}
+                    </h3>
                   </div>
-                  <p className="text-xs text-zinc-300 mt-2">{selectedMission.note}</p>
                   <button
-                    onClick={() => completeMission(selectedMission.id)}
-                    className="mt-3 w-full py-2.5 rounded-xl bg-gradient-to-r from-[#FF2E93] to-[#FF5CA8] text-xs font-extrabold uppercase tracking-wider text-white shadow-lg"
+                    onClick={() => setSelectedMission(null)}
+                    className="p-1 rounded-lg text-zinc-400 hover:text-white"
                   >
-                    Completar misión
+                    <X className="w-4 h-4" />
                   </button>
                 </div>
-              )}
-            </div>
-          )}
+                <p className="text-xs text-zinc-300 mt-2">{selectedMission.note}</p>
+                <button
+                  onClick={() => completeMission(selectedMission.id)}
+                  className="mt-3 w-full py-2.5 rounded-xl bg-gradient-to-r from-[#FF2E93] to-[#FF5CA8] text-xs font-extrabold uppercase tracking-wider text-white shadow-lg"
+                >
+                  Completar misión
+                </button>
+              </div>
+            )}
+          </div>
 
           {tab === 'misiones' && (
             <div className="p-4 space-y-3">
@@ -910,7 +961,7 @@ export default function LifeModeDemo() {
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-sm font-black uppercase tracking-wider">Planes de la semana</h2>
-                  <p className="text-[11px] text-zinc-400">Marca Maialen, Aritz o Ambos para añadirlo al mapa.</p>
+                  <p className="text-[11px] text-zinc-400">Marca Maialen, Aritz o Ambos para ubicarlo en el mapa.</p>
                 </div>
                 <button
                   onClick={rotateWeekProposals}
@@ -996,7 +1047,7 @@ export default function LifeModeDemo() {
                             onClick={() => openProposalModal(p)}
                             className="mt-2.5 w-full py-2 rounded-xl bg-gradient-to-r from-[#FF2E93] to-[#00F5D4] text-zinc-950 text-xs font-black uppercase tracking-wider"
                           >
-                            Añadir detalles y al mapa
+                            Ubicar y añadir al mapa
                           </button>
                         )}
                         {p.addedToMap && (
@@ -1030,7 +1081,6 @@ export default function LifeModeDemo() {
 
           {tab === 'perfil' && (
             <div className="p-4 space-y-4">
-              {/* Selector de quién eres */}
               <div className="rounded-2xl bg-[#14151C] border border-white/10 p-3 space-y-2">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
                   ¿Quién eres?
@@ -1089,7 +1139,6 @@ export default function LifeModeDemo() {
                 </div>
               </div>
 
-              {/* Lista exclusiva de misiones de esta persona */}
               <div className="space-y-2">
                 <h3 className="text-xs font-black uppercase tracking-wider text-zinc-400">
                   Misiones de {currentUser}
@@ -1121,7 +1170,6 @@ export default function LifeModeDemo() {
                 )}
               </div>
 
-              {/* Planes aceptados por esta persona */}
               <div className="space-y-2">
                 <h3 className="text-xs font-black uppercase tracking-wider text-zinc-400">
                   Planes aceptados por {currentUser}
@@ -1143,7 +1191,6 @@ export default function LifeModeDemo() {
                 )}
               </div>
 
-              {/* Actividad exclusiva de esta persona */}
               <div className="space-y-2">
                 <h3 className="text-xs font-black uppercase tracking-wider text-zinc-400">
                   Historial de {currentUser}
@@ -1221,7 +1268,7 @@ export default function LifeModeDemo() {
               <input
                 value={proposalForm.place}
                 onChange={(e) => setProposalForm((f) => ({ ...f, place: e.target.value }))}
-                placeholder="Lugar exacto"
+                placeholder="Nombre del sitio"
                 className="w-full rounded-xl bg-[#0D0E13] border border-white/10 px-3 py-2 text-sm"
               />
               <div className="grid grid-cols-2 gap-2">
@@ -1247,6 +1294,25 @@ export default function LifeModeDemo() {
                 <option>Maialen</option>
                 <option>Aritz</option>
               </select>
+
+              <div className="flex items-center justify-between rounded-xl bg-[#0D0E13] border border-white/10 px-3 py-2 text-[11px]">
+                <span className="text-zinc-400">
+                  Coords:{' '}
+                  <strong className="text-zinc-200">
+                    {(proposalForm.coords || DONOSTIA_CENTER)[0].toFixed(4)},{' '}
+                    {(proposalForm.coords || DONOSTIA_CENTER)[1].toFixed(4)}
+                  </strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={startPickProposalLocation}
+                  className="flex items-center gap-1 font-bold text-[#00F5D4] hover:underline"
+                >
+                  <MapPin className="w-3.5 h-3.5" />
+                  Elegir en el mapa
+                </button>
+              </div>
+
               <button
                 type="submit"
                 className="w-full py-2.5 rounded-xl bg-[#FF2E93] text-xs font-black uppercase tracking-wider"
