@@ -20,23 +20,84 @@ import {
 const DONOSTIA_CENTER = [43.3183, -1.9812];
 const STORAGE_KEY = 'lifemode_ma_donostia_v1';
 
-const ICON_KEYS = [
-  'fork', 'shirt', 'mic', 'scissors', 'basket',
-  'shoe', 'dumbbell', 'martini', 'asterisk', 'burger',
-  'anchor', 'drink', 'megaphone', 'heart', 'pool8',
-  'fuel', 'home', 'tennis', 'golf', 'plane',
-  'devil', 'globe', 'tree', 'waves', 'fireworks',
-  'health', 'spa', 'relax', 'ticket', 'bowling',
-  'run', 'meditate', 'soccer', 'coaster', 'discoball',
-];
+// Cada icono lleva su propio fondo, borde y etiqueta (como en la lámina visual)
+const ICON_META = {
+  fork: { label: 'Restaurante', bg: '#C9D6DF', border: '#6C7A89', fg: '#232931' },
+  shirt: { label: 'Camiseta', bg: '#C7C9CE', border: '#6B6E75', fg: '#232931' },
+  mic: { label: 'Música', bg: '#F7C9DA', border: '#B27A92', fg: '#232931' },
+  scissors: { label: 'Peluquería', bg: '#F59E9B', border: '#B0615E', fg: '#232931' },
+  basket: { label: 'Compra', bg: '#D1E5EC', border: '#75919B', fg: '#232931' },
+  shoe: { label: 'Deporte', bg: '#F2C6C2', border: '#A87470', fg: '#232931' },
+  dumbbell: { label: 'Gimnasio', bg: '#BFCAD4', border: '#697580', fg: '#232931' },
+  martini: { label: 'Copas', bg: '#C9E4F0', border: '#6D8C9C', fg: '#232931' },
+  asterisk: { label: 'Especial', bg: '#F79D9E', border: '#B35F60', fg: '#232931' },
+  burger: { label: 'Comida', bg: '#C6DCE0', border: '#6B858A', fg: '#232931' },
+  anchor: { label: 'Puerto', bg: '#C7D3E3', border: '#6D7A8C', fg: '#232931' },
+  drink: { label: 'Bebida', bg: '#CBE0D6', border: '#6F877C', fg: '#232931' },
+  megaphone: { label: 'Anuncio', bg: '#D4CCD8', border: '#7B7280', fg: '#232931' },
+  heart: { label: 'Pareja', bg: '#C4C6EC', border: '#6E719C', fg: '#232931' },
+  pool8: { label: 'Ocio/Billar', bg: '#C2D9D6', border: '#69827F', fg: '#232931' },
+  fuel: { label: 'Gasolinera', bg: '#D2DCE2', border: '#76828A', fg: '#232931' },
+  home: { label: 'Casa', bg: '#F0A8C8', border: '#A66381', fg: '#232931' },
+  tennis: { label: 'Tenis', bg: '#F4C2C2', border: '#AC7373', fg: '#232931' },
+  golf: { label: 'Golf', bg: '#F6C1AE', border: '#B07560', fg: '#232931' },
+  plane: { label: 'Viaje', bg: '#EAC2E0', border: '#A07496', fg: '#232931' },
+  devil: { label: 'Desafío', bg: '#D8C8D2', border: '#806F7A', fg: '#232931' },
+  globe: { label: 'Internet/Red', bg: '#F79D9E', border: '#B35F60', fg: '#232931' },
+  tree: { label: 'Naturaleza', bg: '#CEE0BE', border: '#7A8E68', fg: '#232931' },
+  waves: { label: 'Playa/Surf', bg: '#C5DDE5', border: '#6B8690', fg: '#232931' },
+  fireworks: { label: 'Fiesta', bg: '#F2CCD8', border: '#A87C8A', fg: '#232931' },
+  health: { label: 'Salud', bg: '#F28F8B', border: '#AD5754', fg: '#232931' },
+  spa: { label: 'Bienestar', bg: '#C3E3D2', border: '#6A8F7C', fg: '#232931' },
+  relax: { label: 'Relax', bg: '#CFCDE8', border: '#7A7898', fg: '#232931' },
+  ticket: { label: 'Eventos', bg: '#F2E7BE', border: '#ABA074', fg: '#232931' },
+  bowling: { label: 'Bolo', bg: '#F7CEBA', border: '#B2836D', fg: '#232931' },
+  run: { label: 'Correr', bg: '#C6E0BE', border: '#708E67', fg: '#232931' },
+  meditate: { label: 'Meditación', bg: '#D6CCE6', border: '#807494', fg: '#232931' },
+  soccer: { label: 'Fútbol', bg: '#F3E5B8', border: '#ACA06F', fg: '#232931' },
+  coaster: { label: 'Montaña rusa', bg: '#F5C4B6', border: '#AE7A6B', fg: '#232931' },
+  discoball: { label: 'Bola disco', bg: '#E6C2D6', border: '#9B738A', fg: '#232931' },
+};
 
-const GTA_PALETTE = [
-  { bg: '#F4F4F6', border: '#18181B' },
-  { bg: '#D9D2FF', border: '#18181B' },
-  { bg: '#B8F2E6', border: '#18181B' },
-  { bg: '#FFD6E7', border: '#18181B' },
-  { bg: '#1C1C24', border: '#FF2E93' },
-];
+const ICON_KEYS = Object.keys(ICON_META);
+
+const ICON_PATHS_SVG = {
+  fork: '<path d="M7 3v18M10 3v6a3 3 0 0 1-6 0V3M17 3v18c0-4 2-6 2-10V3"/>',
+  shirt: '<path d="M6 4l4 2h4l4-2 3 5-3 2v9H6v-9l-3-2 3-5z"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/>',
+  scissors: '<path d="M6 6l12 12M18 6L6 18M7 19a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm14 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0z"/>',
+  basket: '<path d="M5 10h14l-2 10H7L5 10zm3 0l4-6 4 6"/>',
+  shoe: '<path d="M3 16h18v3H3v-3zm2-4l5 2 3-3 8 5H5v-4z"/>',
+  dumbbell: '<path d="M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12"/>',
+  martini: '<path d="M4 5h16l-8 9v6m-4 0h8"/>',
+  asterisk: '<path d="M12 4v16M5 8l14 8M19 8L5 16"/>',
+  burger: '<path d="M4 10a8 8 0 0 1 16 0H4zm0 4h16v2H4zm0 4h16v2H4z"/>',
+  anchor: '<path d="M12 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 4v11m-7-5a7 7 0 0 0 14 0"/>',
+  drink: '<path d="M7 5h11l-2 15H8L7 5zm9-2l3 2"/>',
+  megaphone: '<path d="M4 11l12-5v12L4 13v-2zm13 1l4-2v4l-4-2z"/>',
+  heart: '<path d="M12 20s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 5.7-8 11-8 11z"/>',
+  pool8: '<circle cx="12" cy="12" r="8"/>',
+  fuel: '<path d="M5 4h10v16H5V4zm10 5l4 2v7a2 2 0 0 0 2 2"/>',
+  home: '<path d="M3 11l9-7 9 7v9h-6v-6h-6v6H3v-9z"/>',
+  tennis: '<path d="M6 18l10-10M16 4a4 4 0 1 0 4 4"/>',
+  golf: '<path d="M6 20V4l10 4-10 4M15 19a3 3 0 1 0 6 0 3 3 0 0 0-6 0z"/>',
+  plane: '<path d="M21 16l-7-4V5a2 2 0 0 0-4 0v7l-7 4v2l7-2v4l-2 1.5V21l3.5-1 3.5 1v-1.5L14 20v-4l7 2v-2z"/>',
+  devil: '<path d="M6 5l2 5a6 6 0 0 0 8 0l2-5-2 14H8L6 5z"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  tree: '<path d="M12 22v-5m0 0l-6-7h4l-3-5 5-3 5 3-3 5h4l-6 7z"/>',
+  waves: '<path d="M2 12c2-2 4-2 6 0s4 2 6 0 4-2 6 0M2 17c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/>',
+  fireworks: '<path d="M12 2v4m0 12v4M4.9 4.9l2.8 2.8m8.6 8.6l2.8 2.8M2 12h4m12 0h4M4.9 19.1l2.8-2.8m8.6-8.6l2.8-2.8"/>',
+  health: '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6V3z"/>',
+  spa: '<path d="M12 3c3 4 6 6 6 10a6 6 0 0 1-12 0c0-4 3-6 6-10zm0 16v-6"/>',
+  relax: '<path d="M4 10h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5v-5zm12 1h2a2 2 0 0 1 0 4h-2M8 3v3m4-3v3"/>',
+  ticket: '<path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4V8zM15 6v12"/>',
+  bowling: '<path d="M7 4a2 2 0 1 1 4 0c0 1-.5 2-1 3 1 2 2 4 2 7a3 3 0 0 1-6 0c0-3 1-5 2-7-.5-1-1-2-1-3z"/><circle cx="17" cy="15" r="4"/>',
+  run: '<circle cx="15" cy="5" r="2"/><path d="M12 9l-2 4 3 3-2 5M12 9l4 1 2 3M10 13l-4 1-2 3"/>',
+  meditate: '<circle cx="12" cy="5" r="2"/><path d="M12 9c-2 0-4 2-4 5l-3 3h14l-3-3c0-3-2-5-4-5zM6 19h12"/>',
+  soccer: '<circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 5h-5L8 10l4-3zM12 3v4M20.5 9l-4.5 1M17.5 19l-3-4M6.5 19l3-4M3.5 9l4.5 1"/>',
+  coaster: '<path d="M2 18c3-10 6-10 9 0s6-12 11-4M2 20h20M6 13v7M11 18v2M17 12v8"/>',
+  discoball: '<path d="M12 2v4"/><circle cx="12" cy="14" r="7"/><path d="M5 14h14M12 7v14M7.5 10.5h9M7.5 17.5h9"/>',
+};
 
 const WEEKLY_PROPOSALS = [
   {
@@ -103,7 +164,6 @@ const INITIAL_STATE = {
       name: 'Banco Central',
       category: 'Banco',
       icon: 'fuel',
-      paletteIdx: 2,
       coords: [43.3198, -1.9802],
     },
     {
@@ -111,7 +171,6 @@ const INITIAL_STATE = {
       name: 'Casa M&A',
       category: 'Casa',
       icon: 'home',
-      paletteIdx: 3,
       coords: [43.3212, -1.9781],
     },
     {
@@ -119,7 +178,6 @@ const INITIAL_STATE = {
       name: 'Pintxos Spot',
       category: 'Restaurante',
       icon: 'fork',
-      paletteIdx: 1,
       coords: [43.3238, -1.9848],
     },
   ],
@@ -135,97 +193,36 @@ const INITIAL_STATE = {
   ],
 };
 
-function GtaIconSvg({ iconKey = 'fork', color = '#18181B', size = 18 }) {
-  const paths = {
-    fork: <path d="M7 3v18M10 3v6a3 3 0 0 1-6 0V3M17 3v18c0-4 2-6 2-10V3" />,
-    shirt: <path d="M6 4l4 2h4l4-2 3 5-3 2v9H6v-9l-3-2 3-5z" />,
-    mic: (
-      <>
-        <rect x="9" y="3" width="6" height="11" rx="3" />
-        <path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8" />
-      </>
-    ),
-    scissors: <path d="M6 6l12 12M18 6L6 18M7 19a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm14 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0z" />,
-    basket: <path d="M5 10h14l-2 10H7L5 10zm3 0l4-6 4 6" />,
-    shoe: <path d="M3 16h18v3H3v-3zm2-4l5 2 3-3 8 5H5v-4z" />,
-    dumbbell: <path d="M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12" />,
-    martini: <path d="M4 5h16l-8 9v6m-4 0h8" />,
-    asterisk: <path d="M12 4v16M5 8l14 8M19 8L5 16" />,
-    burger: <path d="M4 10a8 8 0 0 1 16 0H4zm0 4h16v2H4zm0 4h16v2H4z" />,
-    anchor: <path d="M12 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 4v11m-7-5a7 7 0 0 0 14 0" />,
-    drink: <path d="M7 5h11l-2 15H8L7 5zm9-2l3 2" />,
-    megaphone: <path d="M4 11l12-5v12L4 13v-2zm13 1l4-2v4l-4-2z" />,
-    heart: <path d="M12 20s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 5.7-8 11-8 11z" />,
-    pool8: <circle cx="12" cy="12" r="8" />,
-    fuel: <path d="M5 4h10v16H5V4zm10 5l4 2v7a2 2 0 0 0 2 2" />,
-    home: <path d="M3 11l9-7 9 7v9h-6v-6h-6v6H3v-9z" />,
-    tennis: <path d="M6 18l10-10M16 4a4 4 0 1 0 4 4" />,
-    golf: <path d="M6 20V4l10 4-10 4M15 19a3 3 0 1 0 6 0 3 3 0 0 0-6 0z" />,
-    plane: <path d="M21 16l-7-4V5a2 2 0 0 0-4 0v7l-7 4v2l7-2v4l-2 1.5V21l3.5-1 3.5 1v-1.5L14 20v-4l7 2v-2z" />,
-    devil: <path d="M6 5l2 5a6 6 0 0 0 8 0l2-5-2 14H8L6 5z" />,
-    globe: (
-      <>
-        <circle cx="12" cy="12" r="9" />
-        <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
-      </>
-    ),
-    tree: <path d="M12 22v-5m0 0l-6-7h4l-3-5 5-3 5 3-3 5h4l-6 7z" />,
-    waves: <path d="M2 12c2-2 4-2 6 0s4 2 6 0 4-2 6 0M2 17c2-2 4-2 6 0s4 2 6 0 4-2 6 0" />,
-    fireworks: <path d="M12 2v4m0 12v4M4.9 4.9l2.8 2.8m8.6 8.6l2.8 2.8M2 12h4m12 0h4M4.9 19.1l2.8-2.8m8.6-8.6l2.8-2.8" />,
-    health: <path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6V3z" />,
-    spa: <path d="M12 3c3 4 6 6 6 10a6 6 0 0 1-12 0c0-4 3-6 6-10zm0 16v-6" />,
-    relax: <path d="M4 10h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5v-5zm12 1h2a2 2 0 0 1 0 4h-2M8 3v3m4-3v3" />,
-    ticket: <path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4V8zM15 6v12" />,
-    bowling: (
-      <>
-        <path d="M7 4a2 2 0 1 1 4 0c0 1-.5 2-1 3 1 2 2 4 2 7a3 3 0 0 1-6 0c0-3 1-5 2-7-.5-1-1-2-1-3z" />
-        <circle cx="17" cy="15" r="4" />
-      </>
-    ),
-    run: (
-      <>
-        <circle cx="15" cy="5" r="2" />
-        <path d="M12 9l-2 4 3 3-2 5M12 9l4 1 2 3M10 13l-4 1-2 3" />
-      </>
-    ),
-    meditate: (
-      <>
-        <circle cx="12" cy="5" r="2" />
-        <path d="M12 9c-2 0-4 2-4 5l-3 3h14l-3-3c0-3-2-5-4-5zM6 19h12" />
-      </>
-    ),
-    soccer: (
-      <>
-        <circle cx="12" cy="12" r="9" />
-        <path d="M12 7l4 3-1.5 5h-5L8 10l4-3zM12 3v4M20.5 9l-4.5 1M17.5 19l-3-4M6.5 19l3-4M3.5 9l4.5 1" />
-      </>
-    ),
-    coaster: (
-      <>
-        <path d="M2 18c3-10 6-10 9 0s6-12 11-4M2 20h20M6 13v7M11 18v2M17 12v8" />
-      </>
-    ),
-    discoball: (
-      <>
-        <path d="M12 2v4" />
-        <circle cx="12" cy="14" r="7" />
-        <path d="M5 14h14M12 7v14M7.5 10.5h9M7.5 17.5h9" />
-      </>
-    ),
-  };
+function GtaIconBadge({ iconKey = 'fork', size = 34 }) {
+  const meta = ICON_META[iconKey] || ICON_META.fork;
+  const svgInner = ICON_PATHS_SVG[iconKey] || ICON_PATHS_SVG.fork;
+  const iconSize = Math.round(size * 0.56);
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
+    <div
+      style={{
+        width: size,
+        height: size,
+        borderRadius: Math.round(size * 0.28),
+        background: meta.bg,
+        border: `2.5px solid ${meta.border}`,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        boxShadow: '0 4px 10px rgba(0,0,0,0.28)',
+      }}
     >
-      {paths[iconKey] || paths.fork}
-    </svg>
+      <svg
+        width={iconSize}
+        height={iconSize}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke={meta.fg}
+        strokeWidth="2.3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        dangerouslySetInnerHTML={{ __html: svgInner }}
+      />
+    </div>
   );
 }
 
@@ -281,7 +278,6 @@ export default function LifeModeDemo() {
     date: '',
     owner: 'Ambos',
     icon: 'heart',
-    paletteIdx: 4,
   });
 
   const [createType, setCreateType] = useState('mision');
@@ -289,9 +285,8 @@ export default function LifeModeDemo() {
   const [formNote, setFormNote] = useState('');
   const [formAssignee, setFormAssignee] = useState('Ambos');
   const [formXp, setFormXp] = useState(120);
-  const [formCategory, setFormCategory] = useState('Banco');
+  const [formCategory, setFormCategory] = useState('Restaurante');
   const [formIcon, setFormIcon] = useState('fork');
-  const [formPaletteIdx, setFormPaletteIdx] = useState(2);
 
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
@@ -390,25 +385,26 @@ export default function LifeModeDemo() {
       });
       gpsMarkerRef.current = L.marker(gpsCoords, { icon: gpsIcon, interactive: false }).addTo(map);
 
+      // Marcadores de lugares: cada icono con su fondo pastel y dibujo SVG exacto
       state.places.forEach((place) => {
-        const pal = GTA_PALETTE[place.paletteIdx % GTA_PALETTE.length] || GTA_PALETTE[2];
-        const fg = pal.bg === '#1C1C24' ? '#FF2E93' : '#18181B';
+        const meta = ICON_META[place.icon] || ICON_META.fork;
+        const svgInner = ICON_PATHS_SVG[place.icon] || ICON_PATHS_SVG.fork;
         const icon = L.divIcon({
           className: 'place-marker',
           html: `
             <div title="${place.name}" style="
-              width:34px;height:34px;border-radius:9px;
-              background:${pal.bg};border:2.5px solid ${pal.border};
+              width:36px;height:36px;border-radius:10px;
+              background:${meta.bg};border:2.5px solid ${meta.border};
               display:flex;align-items:center;justify-content:center;
               box-shadow:0 6px 14px rgba(9,9,11,0.32);
             ">
-              <span style="color:${fg};font-size:11px;font-weight:900;letter-spacing:-0.03em;">
-                ${place.icon.slice(0, 2).toUpperCase()}
-              </span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${meta.fg}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                ${svgInner}
+              </svg>
             </div>
           `,
-          iconSize: [34, 34],
-          iconAnchor: [17, 17],
+          iconSize: [36, 36],
+          iconAnchor: [18, 18],
         });
         const m = L.marker(place.coords, { icon }).addTo(layer);
         m.bindTooltip(`${place.name} · ${place.category}`, { direction: 'top' });
@@ -506,9 +502,8 @@ export default function LifeModeDemo() {
       const newPlace = {
         id: `p_${Date.now()}`,
         name: formTitle.trim(),
-        category: formCategory,
+        category: formCategory || ICON_META[formIcon]?.label || 'Lugar',
         icon: formIcon,
-        paletteIdx: formPaletteIdx,
         coords: pendingCoords,
       };
       setState((prev) => ({
@@ -545,7 +540,6 @@ export default function LifeModeDemo() {
       date: '2027-01-09',
       owner: 'Ambos',
       icon: proposal.icon || 'heart',
-      paletteIdx: 4,
     });
   };
 
@@ -567,7 +561,6 @@ export default function LifeModeDemo() {
       name: proposalForm.place || proposalModal.title,
       category: 'Plan semanal',
       icon: proposalForm.icon,
-      paletteIdx: proposalForm.paletteIdx,
       coords,
     };
     setState((prev) => ({
@@ -768,7 +761,7 @@ export default function LifeModeDemo() {
                 <input
                   value={formTitle}
                   onChange={(e) => setFormTitle(e.target.value)}
-                  placeholder={createType === 'mision' ? 'Ej. Cena en Gros' : 'Ej. Banco Kutxabank'}
+                  placeholder={createType === 'mision' ? 'Ej. Cena en Gros' : 'Ej. Monte Urgull'}
                   className="mt-1 w-full rounded-xl bg-[#14151C] border border-white/10 px-3 py-2.5 text-sm outline-none focus:border-[#FF2E93]"
                 />
               </div>
@@ -820,38 +813,33 @@ export default function LifeModeDemo() {
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] font-bold uppercase text-zinc-400">Color GTA VI</label>
-                    <div className="mt-1.5 flex gap-2">
-                      {GTA_PALETTE.map((pal, idx) => (
-                        <button
-                          type="button"
-                          key={pal.bg}
-                          onClick={() => setFormPaletteIdx(idx)}
-                          style={{ background: pal.bg, borderColor: pal.border }}
-                          className={`w-8 h-8 rounded-lg border-2 ${
-                            formPaletteIdx === idx ? 'ring-2 ring-[#FF2E93] scale-105' : ''
-                          }`}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                  <div>
-                    <label className="text-[11px] font-bold uppercase text-zinc-400">Icono</label>
-                    <div className="mt-1.5 grid grid-cols-7 gap-1.5 max-h-36 overflow-y-auto p-1">
-                      {ICON_KEYS.map((k) => (
-                        <button
-                          type="button"
-                          key={k}
-                          onClick={() => setFormIcon(k)}
-                          className={`h-9 rounded-lg border flex items-center justify-center ${
-                            formIcon === k
-                              ? 'bg-[#FF2E93]/20 border-[#FF2E93]'
-                              : 'bg-[#14151C] border-white/10'
-                          }`}
-                        >
-                          <GtaIconSvg iconKey={k} color="#FFFFFF" size={16} />
-                        </button>
-                      ))}
+                    <label className="text-[11px] font-bold uppercase text-zinc-400">
+                      Icono ({ICON_META[formIcon]?.label})
+                    </label>
+                    <div className="mt-2 grid grid-cols-5 gap-2 max-h-64 overflow-y-auto pr-1">
+                      {ICON_KEYS.map((k) => {
+                        const selected = formIcon === k;
+                        return (
+                          <button
+                            type="button"
+                            key={k}
+                            onClick={() => {
+                              setFormIcon(k);
+                              setFormCategory(ICON_META[k]?.label || formCategory);
+                            }}
+                            className={`flex flex-col items-center gap-1 p-1.5 rounded-xl border transition ${
+                              selected
+                                ? 'bg-white/10 border-[#FF2E93] ring-2 ring-[#FF2E93]/40'
+                                : 'bg-[#14151C] border-white/10 hover:border-white/25'
+                            }`}
+                          >
+                            <GtaIconBadge iconKey={k} size={38} />
+                            <span className="text-[9px] text-zinc-300 leading-tight text-center truncate w-full">
+                              {ICON_META[k]?.label}
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 </>
